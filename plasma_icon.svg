@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="torchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a5568"/>
+      <stop offset="100%" stop-color="#1a202c"/>
+    </linearGradient>
+    <radialGradient id="arcGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="80%" stop-color="#0284c7" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Dark Plate Base -->
+  <rect x="6" y="48" width="52" height="10" rx="2" fill="#2d3748" stroke="#1a202c" stroke-width="1.5"/>
+  <!-- Kerf Glow Line on Plate -->
+  <line x1="10" y1="48" x2="32" y2="48" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+  <!-- Plasma Torch Body -->
+  <rect x="25" y="4" width="14" height="20" rx="2" fill="url(#torchGrad)" stroke="#1a202c" stroke-width="1.5"/>
+  <!-- Copper Nozzle Tip -->
+  <polygon points="27,24 37,24 34,33 30,33" fill="#dd6b20" stroke="#9c4221" stroke-width="1.2"/>
+  <!-- Plasma Arc & Sparks -->
+  <circle cx="32" cy="44" r="11" fill="url(#arcGlow)"/>
+  <line x1="32" y1="33" x2="32" y2="48" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
+  <!-- Sparks -->
+  <line x1="27" y1="45" x2="19" y2="39" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+  <line x1="37" y1="45" x2="45" y2="39" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+  <line x1="25" y1="47" x2="16" y2="45" stroke="#f97316" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="39" y1="47" x2="48" y2="45" stroke="#f97316" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

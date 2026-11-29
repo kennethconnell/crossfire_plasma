@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""
+One-Click Installer Macro for the CrossFire Plasma Workbench.
+Run this macro inside FreeCAD (Macro -> Macros -> Execute) to automatically
+install or update CrossFirePlasma into your FreeCAD Mod directory.
+"""
+
+import os
+import shutil
+import zipfile
+import FreeCAD as App
+from PySide import QtGui
+
+
+REQUIRED_FILES = [
+    "Init.py",
+    "InitGui.py",
+    "PlasmaCommands.py",
+    "FireControlPost.py",
+]
+
+OPTIONAL_FILES = [
+    "plasma_icon.svg",
+    "package.xml",
+    "README.md",
+    "LICENSE",
+]
+
+
+def get_mod_install_dir():
+    user_app_dir = App.getUserAppDataDir()
+    mod_root = os.path.join(user_app_dir, "Mod")
+    os.makedirs(mod_root, exist_ok=True)
+    return os.path.join(mod_root, "CrossFirePlasma")
+
+
+def install_from_zip(zip_path, target_dir):
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = zf.namelist()
+        # Locate InitGui.py inside the zip to handle nested or root zip layouts
+        init_gui_entries = [n for n in names if n.endswith("InitGui.py") and not n.startswith("__MACOSX")]
+        if not init_gui_entries:
+            raise RuntimeError("Could not find InitGui.py inside the selected ZIP archive.")
+
+        prefix = os.path.dirname(init_gui_entries[0])
+        if prefix:
+            prefix = prefix.rstrip("/") + "/"
+
+        if os.path.exists(target_dir):
+            shutil.rmtree(target_dir)
+        os.makedirs(target_dir, exist_ok=True)
+
+        extracted_count = 0
+        for member in zf.infolist():
+            if member.is_dir() or member.filename.startswith("__MACOSX"):
+                continue
+            if prefix and not member.filename.startswith(prefix):
+                continue
+            rel_path = member.filename[len(prefix):] if prefix else member.filename
+            if not rel_path:
+                continue
+            dest_path = os.path.join(target_dir, os.path.normpath(rel_path))
+            os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+            with zf.open(member) as src, open(dest_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            extracted_count += 1
+
+    return extracted_count
+
+
+def install_from_folder(src_dir, target_dir):
+    # Support selecting either the CrossFirePlasma folder itself or its parent folder
+    if not os.path.isfile(os.path.join(src_dir, "InitGui.py")):
+        nested = os.path.join(src_dir, "CrossFirePlasma")
+        if os.path.isfile(os.path.join(nested, "InitGui.py")):
+            src_dir = nested
+        else:
+            raise RuntimeError("Selected folder does not contain InitGui.py.")
+
+    if os.path.abspath(src_dir) == os.path.abspath(target_dir):
+        return len(os.listdir(target_dir))
+
+    if os.path.exists(target_dir):
+        shutil.rmtree(target_dir)
+    os.makedirs(target_dir, exist_ok=True)
+
+    copied_count = 0
+    for item in os.listdir(src_dir):
+        if item in ("__pycache__", ".git", ".DS_Store"):
+            continue
+        s = os.path.join(src_dir, item)
+        d = os.path.join(target_dir, item)
+        if os.path.isdir(s):
+            shutil.copytree(s, d)
+        else:
+            shutil.copy2(s, d)
+        copied_count += 1
+
+    return copied_count
+
+
+def verify_installation(target_dir):
+    missing = [f for f in REQUIRED_FILES if not os.path.isfile(os.path.join(target_dir, f))]
+    return missing
+
+
+def run_installer():
+    target_dir = get_mod_install_dir()
+
+    # Check if the macro is sitting right next to a CrossFirePlasma folder or zip
+    macro_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
+    auto_source = None
+    if macro_dir:
+        candidate_folder = os.path.join(macro_dir, "CrossFirePlasma")
+        candidate_zip = os.path.join(macro_dir, "CrossFirePlasma.zip")
+        if os.path.isfile(os.path.join(macro_dir, "InitGui.py")):
+            auto_source = ("folder", macro_dir)
+        elif os.path.isfile(os.path.join(candidate_folder, "InitGui.py")):
+            auto_source = ("folder", candidate_folder)
+        elif os.path.isfile(candidate_zip):
+            auto_source = ("zip", candidate_zip)
+
+    source_type = None
+    source_path = None
+
+    if auto_source:
+        reply = QtGui.QMessageBox.question(
+            None,
+            "CrossFire Plasma Installer",
+            f"Found workbench files at:\n{auto_source[1]}\n\n"
+            f"Install into:\n{target_dir}?",
+            QtGui.QMessageBox.Yes | QtGui.QMessageBox.No | QtGui.QMessageBox.Cancel,
+        )
+        if reply == QtGui.QMessageBox.Cancel:
+            return
+        if reply == QtGui.QMessageBox.Yes:
+            source_type, source_path = auto_source
+
+    if not source_path:
+        msg = QtGui.QMessageBox()
+        msg.setWindowTitle("CrossFire Plasma Installer")
+        msg.setText("How would you like to install the CrossFire Plasma Workbench?")
+        msg.setInformativeText(f"Target FreeCAD Mod folder:\n{target_dir}")
+        zip_btn = msg.addButton("Select CrossFirePlasma.zip", QtGui.QMessageBox.AcceptRole)
+        folder_btn = msg.addButton("Select CrossFirePlasma Folder", QtGui.QMessageBox.ActionRole)
+        cancel_btn = msg.addButton(QtGui.QMessageBox.Cancel)
+        msg.exec_()
+
+        clicked = msg.clickedButton()
+        if clicked == cancel_btn:
+            return
+        elif clicked == zip_btn:
+            path, _ = QtGui.QFileDialog.getOpenFileName(
+                None,
+                "Select CrossFirePlasma.zip",
+                os.path.expanduser("~"),
+                "ZIP Archives (*.zip);;All Files (*)",
+            )
+            if not path:
+                return
+            source_type, source_path = "zip", path
+        elif clicked == folder_btn:
+            path = QtGui.QFileDialog.getExistingDirectory(
+                None,
+                "Select CrossFirePlasma Folder",
+                os.path.expanduser("~"),
+            )
+            if not path:
+                return
+            source_type, source_path = "folder", path
+
+    try:
+        if source_type == "zip":
+            count = install_from_zip(source_path, target_dir)
+        else:
+            count = install_from_folder(source_path, target_dir)
+
+        missing = verify_installation(target_dir)
+        if missing:
+            QtGui.QMessageBox.warning(
+                None,
+                "Installation Incomplete",
+                "Files were copied, but these required files are missing:\n\n"
+                + "\n".join(missing)
+                + f"\n\nCheck folder:\n{target_dir}",
+            )
+            return
+
+        App.Console.PrintMessage(f"CrossFirePlasma installed ({count} items) to {target_dir}\n")
+        QtGui.QMessageBox.information(
+            None,
+            "Installation Complete",
+            f"CrossFire Plasma Workbench installed successfully!\n\n"
+            f"Installed to:\n{target_dir}\n\n"
+            f"Please restart FreeCAD and select 'CrossFire Plasma' from the Workbench dropdown.",
+        )
+
+    except Exception as exc:
+        App.Console.PrintError(f"CrossFirePlasma install failed: {exc}\n")
+        QtGui.QMessageBox.critical(
+            None,
+            "Installation Error",
+            f"Failed to install CrossFire Plasma Workbench:\n\n{exc}",
+        )
+
+
+if __name__ == "__main__":
+    run_installer()

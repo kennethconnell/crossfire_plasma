@@ -1,0 +1,2 @@
+# CrossFirePlasma module initialization
+
