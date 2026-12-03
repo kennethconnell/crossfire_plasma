@@ -12,7 +12,11 @@ class CrossFirePlasmaWorkbench(Gui.Workbench):
 
     def Initialize(self):
         import PlasmaCommands
-        self.list = ["Plasma_CreateCut", "Plasma_ExportTap"]
+        self.list = [
+            "Plasma_CreateCut",
+            "Plasma_CutPreview",
+            "Plasma_ExportTap",
+        ]
         self.appendToolbar("CrossFire Plasma Tools", self.list)
         self.appendMenu("CrossFire Plasma", self.list)
 
