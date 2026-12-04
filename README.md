@@ -40,7 +40,7 @@ A dedicated 2D Plasma CAM Workbench for **FreeCAD** (supports FreeCAD 1.0 & 1.1 
 2. Click **Configure** (Preferences) and add the GitHub repository URL under **Custom Repositories** (Branch: `main`).
 3. Search for **CrossFirePlasma** in the Addon Manager and click **Install**, then restart FreeCAD.
 
----
+### If you want the Fire Control to be listed in the freecad menu with other post processors copy to the /macro folder and rename it to  FireControl_post.py
 
 ## Quick Start Workflow
 1. Open or create a 2D Sketch, Draft Wire, Face, or Solid part in FreeCAD.
