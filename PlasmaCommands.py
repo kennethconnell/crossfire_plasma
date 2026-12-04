@@ -1095,7 +1095,15 @@ class ExportFireControlDialog(QtGui.QDialog):
         dlg.exec_()
 
     def _do_export(self):
-        import FireControlPost
+        import importlib.util
+        try:
+            import FireControlPost
+        except ImportError:
+            post_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "FireControlPost.py")
+            spec = importlib.util.spec_from_file_location("FireControlPost", post_path)
+            FireControlPost = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(FireControlPost)
+
         zx, zy = self._resolved_work_zero()
         App.ParamGet("User parameter:BaseApp/Preferences/Mod/CrossFirePlasma").SetInt("LastWorkZeroMode", self.wz_combo.currentIndex())
         fname, _ = QtGui.QFileDialog.getSaveFileName(self, "Save FireControl G-Code", "", "FireControl TAP (*.tap)")
@@ -1105,7 +1113,6 @@ class ExportFireControlDialog(QtGui.QDialog):
             fname += ".tap"
         FireControlPost.export(self.path_objs, fname, argstring=f"WORK_ZERO:{zx:.4f},{zy:.4f}")
         self.accept()
-
 
 def _collect_plasma_paths():
     sel = [o for o in Gui.Selection.getSelection() if hasattr(o, "Path")]
